@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Soft‑Tech Preview</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color:#111 }
+    header { border-bottom: 1px solid #eee; margin-bottom: 24px }
+    h1 { margin: 0; font-size: 28px }
+    p.lead { color: #444 }
+    .product { border:1px solid #f0f0f0; padding:12px; margin:12px 0 }
+    .meta { color:#666; font-size:13px }
+    footer { margin-top:40px; color:#666; font-size:13px }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="hero-title">Loading…</h1>
+    <p id="hero-sub" class="lead"></p>
+  </header>
+
+  <main>
+    <section id="products"></section>
+  </main>
+
+  <footer>
+    Edit files in <strong>frontend/soft-ui/content/</strong> and refresh to update.
+  </footer>
+
+  <script>
+    // Minimal markdown loader for simple headings and paragraphs.
+    async function loadMarkdown(path){
+      try{ const res = await fetch(path); if(!res.ok) return null; return await res.text(); }catch(e){return null}
+    }
+
+    function mdToHtml(md){
+      if(!md) return '';
+      // very small parser: lines starting with # -> h1, ## -> h2, lines -> p
+      return md.split('\n').map(line=>{
+        if(line.startsWith('# ')) return `<h1>${escapeHtml(line.slice(2))}</h1>`;
+        if(line.startsWith('## ')) return `<h2>${escapeHtml(line.slice(3))}</h2>`;
+        if(line.trim()==='') return '';
+        return `<p>${escapeHtml(line)}</p>`;
+      }).join('');
+    }
+
+    function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+    async function init(){
+      // hero
+      const hero = await loadMarkdown('content/hero.md');
+      if(hero){
+        // take first line as title, rest as sub
+        const lines = hero.split('\n').filter(Boolean);
+        document.getElementById('hero-title').textContent = lines[0] || '';
+        document.getElementById('hero-sub').innerHTML = lines.slice(1).join(' ');
+      } else {
+        document.getElementById('hero-title').textContent = 'Welcome to Soft‑Tech Preview';
+        document.getElementById('hero-sub').textContent = 'Edit frontend/soft-ui/content/hero.md to change this text';
+      }
+
+      // products
+      const productsList = ['product-1.md','product-2.md','product-3.md'];
+      const container = document.getElementById('products');
+      for(const f of productsList){
+        const md = await loadMarkdown('content/'+f);
+        const div = document.createElement('div'); div.className='product';
+        if(md){
+          div.innerHTML = mdToHtml(md);
+        } else {
+          div.innerHTML = `<h2>Placeholder product</h2><p class="meta">Edit content/${f} to add a product description.</p>`;
+        }
+        container.appendChild(div);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
